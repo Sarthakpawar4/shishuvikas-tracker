@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ShishuVikas — Child Development & Wellness Tracker</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0d9488" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --teal: #0d9488;
+      --teal-dark: #0f766e;
+      --teal-soft: #ccfbf1;
+      --blue: #2563eb;
+      --blue-soft: #dbeafe;
+      --pink: #ec4899;
+      --green: #10b981;
+      --purple: #8b5cf6;
+      --amber: #f59e0b;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --bg: #f4f7f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    .disclaimer-bar {
+      background: #0f172a;
+      color: #f8fafc;
+      text-align: center;
+      font-size: 0.76rem;
+      padding: 5px 10px;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 200;
+    }
+    /* TOP APP BAR (Inspired by modern pediatric tracker header) */
+    .app-header {
+      background: var(--card);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 26px;
+      z-index: 150;
+    }
+    .child-switcher {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .avatar-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0d9488, #38bdf8);
+      color: #fff;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+    .child-meta select {
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+    }
+    .child-age-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .lang-pill {
+      display: flex;
+      background: #f1f5f9;
+      border-radius: 999px;
+      padding: 2px;
+    }
+    .lang-pill button {
+      border: none;
+      background: transparent;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .lang-pill button.active {
+      background: var(--teal);
+      color: #fff;
+    }
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    /* MAIN VIEWPORT */
+    .container { max-width: 640px; margin: 14px auto; padding: 0 14px; }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .card-title { margin: 0; font-size: 1rem; font-weight: 700; color: var(--text); }
+    .pill-tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--teal-soft);
+      color: var(--teal-dark);
+    }
+
+    /* MILESTONE RING & DOMAIN PROGRESS BARS (Inspired by Screenshots 5, 6, 9) */
+    .progress-hero {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .ring-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      flex-shrink: 0;
+    }
+    .ring-wrap svg { transform: rotate(-90deg); width: 96px; height: 96px; }
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: var(--teal-dark);
+    }
+    .ring-center small { font-size: 0.65rem; font-weight: 600; color: var(--muted); }
+    .domain-bars { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .d-bar-row { font-size: 0.78rem; }
+    .d-bar-label { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 3px; }
+    .d-bar-track { height: 7px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
+    .d-bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+    /* HEATMAP MATRIX (Inspired by Screenshot 9) */
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: 95px repeat(5, 1fr);
+      gap: 4px;
+      align-items: center;
+      font-size: 0.72rem;
+    }
+    .hm-cell {
+      height: 24px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: #fff;
+      font-size: 0.68rem;
+    }
+    .hm-done { background: #14b8a6; }
+    .hm-window { background: #93c5fd; color: #1e3a8a; }
+    .hm-overdue { background: #f43f5e; }
+    .hm-future { background: #e2e8f0; color: #64748b; }
+
+    /* AGE-BRACKET ACCORDION CARDS (Inspired by Screenshot 2 & 8) */
+    .bracket-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .bracket-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+    .bracket-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid var(--teal);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--teal-dark);
+    }
+
+    /* GROWTH CHART & STAT PILLS (Inspired by Screenshot 3 & 7) */
+    .segment-tabs {
+      display: flex;
+      background: #f1f5f9;
+      border-radius: 999px;
+      padding: 4px;
+      margin-bottom: 12px;
+    }
+    .segment-tabs button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .segment-tabs button.active {
+      background: var(--blue);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+    canvas#whoChartCanvas {
+      width: 100%;
+      height: 220px;
+      background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .stat-pills-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .stat-pill {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    /* FORMS & INPUTS */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+    input[type="text"], input[type="date"], input[type="number"], input[type="email"], input[type="password"], select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--teal); }
+    .btn {
+      background: var(--teal);
+      color: #fff;
+      border: none;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+    .btn-coral { background: #e11d48; color: #fff; }
+    .btn-outline { background: #fff; color: var(--teal-dark); border: 1px solid var(--teal); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 7px 11px; font-size: 0.8rem; width: auto; }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 8px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.88rem;
+    }
+    .check-item input[type="checkbox"] { margin-top: 2px; width: 18px; height: 18px; accent-color: var(--teal); flex-shrink: 0; }
+
+    /* ALERTS */
+    .danger-banner {
+      background: var(--danger);
+      color: #fff;
+      padding: 14px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+    }
+    .redflag-box {
+      background: var(--danger-bg);
+      border-left: 4px solid var(--danger);
+      padding: 11px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      font-size: 0.85rem;
+      color: #7f1d1d;
+    }
+    .warn-box {
+      background: #fffbeb;
+      border-left: 4px solid var(--amber);
+      padding: 11px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      color: #78350f;
+    }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; }
+    .badge-due { background: #fef3c7; color: #92400e; }
+    .badge-overdue { background: #fee2e2; color: #991b1b; }
+    .badge-upcoming { background: #e0f2fe; color: #075985; }
+    .badge-completed { background: #dcfce7; color: #166534; }
+
+    /* STICKY BOTTOM NAVIGATION BAR (Inspired by Screenshots 2, 4, 5) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 4px 10px;
+      z-index: 180;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.04);
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 10px;
+    }
+    .nav-btn.active {
+      color: var(--teal-dark);
+      background: var(--teal-soft);
+    }
+    .nav-icon { font-size: 1.15rem; }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .modal { background: #fff; max-width: 480px; width: 100%; border-radius: 18px; padding: 20px; }
+    .hidden { display: none !important; }
+
+    @media print {
+      .no-print, .bottom-nav, .app-header, .disclaimer-bar { display: none !important; }
+      .tab-view { display: block !important; }
+      body { padding: 0; background: #fff; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PERSISTENT DISCLAIMER -->
+  <div class="disclaimer-bar" id="topDisclaimer">Educational tool, not medical advice.</div>
+
+  <!-- FIRST-RUN DPDP ACT 2023 CONSENT MODAL -->
+  <div class="modal-backdrop hidden" id="consentModal">
+    <div class="modal">
+      <h2 id="consentTitle" style="margin-top:0; color:var(--teal-dark);">Parent / Guardian Data Consent (DPDP Act 2023)</h2>
+      <p id="consentBody" style="font-size:0.88rem; line-height:1.5; color:#334155;"></p>
+      <p style="font-size:0.78rem; color:var(--muted);">
+        <strong>Clinical Review:</strong> <span id="reviewerInfo"></span>
+      </p>
+      <button class="btn" id="consentAgreeBtn">I am the Parent/Guardian & I Consent</button>
+    </div>
+  </div>
+
+  <!-- TOP MOBILE APP HEADER -->
+  <header class="app-header no-print">
+    <div class="child-switcher">
+      <div class="avatar-circle" id="childAvatar">S</div>
+      <div class="child-meta">
+        <select id="childSelect" aria-label="Select Child"></select>
+        <div class="child-age-sub" id="headerAgeSub">Add a child profile to begin</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="lang-pill">
+        <button type="button" data-lang="en" class="active">EN</button>
+        <button type="button" data-lang="hi">हिं</button>
+        <button type="button" data-lang="mr">मरा</button>
+      </div>
+      <button type="button" class="icon-btn" id="quickAddChildBtn" title="Add Child">+</button>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- ADD CHILD DRAWER (Collapsible from header + button) -->
+    <div class="card hidden no-print" id="newChildCard">
+      <div class="card-header">
+        <h3 class="card-title">Add Child Profile (Local Device Only)</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="closeNewChildBtn">✕</button>
+      </div>
+      <form id="newChildForm">
+        <div class="grid-2">
+          <div>
+            <label>Child Nickname (Stored Locally Only)</label>
+            <input type="text" id="childNameInput" placeholder="e.g., Aarav" required />
+          </div>
+          <div>
+            <label>Date of Birth</label>
+            <input type="date" id="childDobInput" required />
+          </div>
+          <div>
+            <label>Sex (Required for WHO LMS Curves)</label>
+            <select id="childSexInput">
+              <option value="male">Boy (Male)</option>
+              <option value="female">Girl (Female)</option>
+            </select>
+          </div>
+          <div>
+            <label>Gestational Age at Birth (Weeks)</label>
+            <input type="number" id="childGestInput" min="22" max="43" value="40" required />
+            <small style="color:var(--muted); font-size:0.72rem;">Corrected age used up to 24m if &lt; 37 wks</small>
+          </div>
+          <div>
+            <label>Region (Diet & Endemic Vaccine Notes)</label>
+            <select id="childRegionInput">
+              <option value="West India (Maharashtra/Gujarat)">West India (Maharashtra / Gujarat)</option>
+              <option value="North India">North India</option>
+              <option value="South India">South India</option>
+              <option value="East & North-East India">East & North-East India</option>
+              <option value="Central India">Central India</option>
+              <option value="Outside India">Outside India</option>
+            </select>
+          </div>
+          <div>
+            <label>Diet Preference</label>
+            <select id="childDietInput">
+              <option value="veg">Pure Veg</option>
+              <option value="mixed">Mixed (Veg + Egg / Non-Veg)</option>
+              <option value="non-veg">Non-Veg</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label>Allergies / Food Intolerances (Optional)</label>
+          <input type="text" id="childAllergyInput" placeholder="e.g., Peanuts, Egg, None" />
+        </div>
+        <div style="margin-top:12px;">
+          <button type="submit" class="btn">Save Child Profile</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- =========================================================
+         TAB 1: TODAY (Overview, Progress Ring, Danger Triage, Feeding & AI)
+         ========================================================= -->
+    <section class="tab-view active" id="tab-today">
+
+      <!-- Urgent Danger Signs Banner (Shows only when checked) -->
+      <div id="dangerBanner" class="danger-banner hidden">
+        <strong id="dangerHeaderText" style="font-size:1.05rem;">SEEK MEDICAL CARE IMMEDIATELY</strong>
+        <p id="dangerSubText" style="margin:4px 0 6px; font-size:0.85rem;"></p>
+        <ul id="dangerTriggeredList" style="margin:0; padding-left:18px; font-size:0.85rem; font-weight:700;"></ul>
+      </div>
+
+      <!-- Milestone Progress Hero Card (Ring + Domain Bars like Screenshot 5 & 6) -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Milestone Progress</h3>
+          <span class="pill-tag" id="activeBracketBadge">0–3 Months</span>
+        </div>
+        <div class="progress-hero">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="42" stroke="#e2e8f0" stroke-width="10" fill="none" />
+              <circle id="overallRingCircle" cx="50" cy="50" r="42" stroke="#0d9488" stroke-width="10"
+                stroke-dasharray="264" stroke-dashoffset="264" stroke-linecap="round" fill="none" />
+            </svg>
+            <div class="ring-center">
+              <span id="overallPctText">0%</span>
+              <small>Achieved</small>
+            </div>
+          </div>
+          <div class="domain-bars" id="domainBarsContainer"></div>
+        </div>
+        <button type="button" class="btn btn-coral" style="margin-top:14px;" onclick="switchTab('milestones')">
+          Update Milestones
+        </button>
+      </div>
+
+      <!-- Red Flag & Growth Alerts Box -->
+      <div id="redFlagContainer"></div>
+      <div id="growthFlagContainer"></div>
+
+      <!-- Age-Specific Feeding & Ayurvedic Guidance -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Daily Feeding & Regional Guidance</h3>
+          <span class="pill-tag" id="dietRegionTag">Veg</span>
+        </div>
+        <div id="feedingRulesBox" class="warn-box" style="margin-bottom:10px;"></div>
+        <div id="aiGuidanceBox" style="white-space:pre-line; font-size:0.86rem; line-height:1.5; color:#334155; background:#f8fafc; padding:12px; border-radius:12px; border:1px solid var(--border);">
+          Log weight/height in the Growth tab or update milestones to generate personalized regional food & progress guidance.
+        </div>
+      </div>
+
+      <!-- Urgent Danger Signs Quick Triage -->
+      <div class="card" style="border-color:#fecaca;">
+        <div class="card-header">
+          <h3 class="card-title" style="color:var(--danger);">Urgent Danger Signs Check</h3>
+          <span style="font-size:0.72rem; color:var(--danger); font-weight:700;">Instant Triage</span>
+        </div>
+        <div id="dangerCheckboxList"></div>
+      </div>
+
+    </section>
+
+    <!-- =========================================================
+         TAB 2: MILESTONES (Heatmap + Past/Current/Future Age Brackets)
+         ========================================================= -->
+    <section class="tab-view" id="tab-milestones">
+
+      <!-- Milestone Progress Map Heatmap (Inspired by Screenshot 9) -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Milestone Progress Map</h3>
+          <span style="font-size:0.72rem; color:var(--muted);">Tables 1.14–1.17</span>
+        </div>
+        <div class="heatmap-grid" id="milestoneHeatmap"></div>
+        <div style="display:flex; gap:12px; margin-top:10px; font-size:0.72rem; color:var(--muted); justify-content:center;">
+          <span><strong style="color:#14b8a6;">■</strong> Achieved</span>
+          <span><strong style="color:#3b82f6;">■</strong> In Window</span>
+          <span><strong style="color:#f43f5e;">■</strong> Overdue (&gt;2m)</span>
+        </div>
+      </div>
+
+      <!-- Regression Check -->
+      <div class="card" style="background:#fff1f2; border-color:#fecdd3;">
+        <div class="check-item" style="border:none; padding:0;">
+          <input type="checkbox" id="regressionCheck" />
+          <label for="regressionCheck" style="color:#9f1239; margin:0; font-weight:700;">
+            Any loss of a previously gained skill (speech, motor, or social regression at any age)
+          </label>
+        </div>
+      </div>
+
+      <!-- Age-Grouped Milestone Checklists (Current / Past / Future like Screenshot 2) -->
+      <div id="milestoneBracketsContainer"></div>
+
+      <button type="button" class="btn" id="saveMilestonesBtn">Save Milestones & Refresh Report</button>
+    </section>
+
+    <!-- =========================================================
+         TAB 3: GROWTH (WHO LMS Curves, Z-Scores & Measurements Input)
+         ========================================================= -->
+    <section class="tab-view" id="tab-growth">
+
+      <!-- Interactive WHO Curve Chart Card (Inspired by Screenshot 3 & 7) -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">WHO Growth Curve</h3>
+          <span class="pill-tag" id="whoVersionBadge">WHO 2006 LMS</span>
+        </div>
+
+        <div class="segment-tabs" id="chartMetricTabs">
+          <button type="button" class="active" data-metric="weight">Weight</button>
+          <button type="button" data-metric="length">Height</button>
+          <button type="button" data-metric="head">Head</button>
+        </div>
+
+        <canvas id="whoChartCanvas" width="560" height="220"></canvas>
+
+        <div class="stat-pills-row">
+          <div class="stat-pill">
+            <span style="color:var(--muted);">Trend</span>
+            <span id="growthTrendArrow" style="color:var(--teal-dark);">—</span>
+          </div>
+          <div class="stat-pill">
+            <span style="color:var(--muted);">Percentile / Z</span>
+            <span id="growthPercentileText" style="color:var(--blue);">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Measurement Sliders & Entry Card -->
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:12px;">Log Today's Measurements</h3>
+        <div class="grid-2">
+          <div>
+            <label>Weight (kg): <strong id="weightVal">8.0</strong> kg</label>
+            <input type="range" id="weightSlider" min="1.5" max="35" step="0.1" value="8.0" />
+            <input type="number" id="weightNum" min="1.5" max="60" step="0.05" value="8.0" style="margin-top:4px;" />
+          </div>
+          <div>
+            <label>Length / Height (cm): <strong id="lengthVal">70.0</strong> cm</label>
+            <input type="range" id="lengthSlider" min="40" max="140" step="0.5" value="70.0" />
+            <input type="number" id="lengthNum" min="40" max="180" step="0.1" value="70.0" style="margin-top:4px;" />
+          </div>
+          <div id="headCircWrapper">
+            <label>Head Circumference (cm, up to 24m): <strong id="hcVal">43.0</strong> cm</label>
+            <input type="range" id="hcSlider" min="28" max="54" step="0.2" value="43.0" />
+            <input type="number" id="hcNum" min="28" max="56" step="0.1" value="43.0" style="margin-top:4px;" />
+          </div>
+          <div>
+            <label>Parent Observation / Notes</label>
+            <textarea id="parentNotesInput" rows="2" placeholder="Appetite, sleep, or feeding notes..."></textarea>
+          </div>
+        </div>
+
+        <button type="button" class="btn" id="analyzeBtn" style="margin-top:14px;">
+          Save Entry & Calculate WHO Z-Scores
+        </button>
+
+        <div id="allZScoresList" style="margin-top:12px; font-size:0.84rem; color:var(--muted);"></div>
+      </div>
+
+    </section>
+
+    <!-- =========================================================
+         TAB 4: VACCINES & WELLNESS (IAP-ACVIP + 2027 Swarnaprashan)
+         ========================================================= -->
+    <section class="tab-view" id="tab-vaccines">
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">IAP–ACVIP Immunization Schedule</h3>
+          <button type="button" class="btn btn-outline btn-sm" id="exportICSBtn">📅 .ics Reminders</button>
+        </div>
+        <p style="font-size:0.78rem; color:var(--muted); margin-top:0;" id="vaccineVerifyText"></p>
+        <div id="vaccineChecklist"></div>
+      </div>
+
+      <!-- Swarnaprashan 2027 Cultural Calendar -->
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:8px;">Swarnaprashan Pushya Nakshatra (2027)</h3>
+        <div class="redflag-box" id="swarnaWarningBox"></div>
+        <p style="font-size:0.82rem; color:var(--muted);" id="swarnaNoteBox"></p>
+        <div id="nextSwarnaHighlight" style="background:var(--teal-soft); color:var(--teal-dark); padding:10px 12px; border-radius:10px; font-weight:700; font-size:0.86rem; margin-bottom:10px;"></div>
+        <details>
+          <summary style="cursor:pointer; font-weight:700; font-size:0.85rem; color:var(--teal-dark);">View All 2027 Pushya Nakshatra Dates (IST)</summary>
+          <ul id="swarnaAllDates" style="font-size:0.82rem; line-height:1.6; padding-left:18px;"></ul>
+        </details>
+      </div>
+
+    </section>
+
+    <!-- =========================================================
+         TAB 5: SETTINGS & DOCTOR EXPORT (AI Key, Supabase Sync, DPDP)
+         ========================================================= -->
+    <section class="tab-view" id="tab-settings">
+
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:10px;">Share With Pediatrician</h3>
+        <div class="grid-2">
+          <button type="button" class="btn btn-outline" id="printSummaryBtn">🖨️ Print / Save Doctor PDF</button>
+          <button type="button" class="btn" id="whatsappShareBtn">💬 Share WhatsApp Summary</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:8px;">Optional AI Key & Cloud Backup</h3>
+        <div style="margin-bottom:12px;">
+          <label>Optional Gemini API Key (<code>AIza...</code> or <code>AQ...</code> — stored locally only)</label>
+          <input type="password" id="geminiApiKeyInput" placeholder="Leave blank for 100% offline clinical mode" />
+          <small style="color:var(--muted); font-size:0.74rem;">Auto-fallback: gemini-2.5-flash-lite → gemini-2.5-flash → offline rule engine.</small>
+        </div>
+
+        <p style="font-size:0.78rem; color:var(--muted); border-top:1px solid var(--border); padding-top:10px;">
+          Optional Supabase Cloud Sync (Free projects pause after ~7 days of inactivity; local storage is always active):
+        </p>
+        <div class="grid-2">
+          <div>
+            <label>Supabase Project URL</label>
+            <input type="text" id="sbUrlInput" placeholder="https://xyz.supabase.co" />
+          </div>
+          <div>
+            <label>Supabase Anon Public Key</label>
+            <input type="text" id="sbKeyInput" placeholder="eyJhbGciOi..." />
+          </div>
+          <div>
+            <label>Parent Email</label>
+            <input type="email" id="sbEmailInput" placeholder="parent@example.com" />
+          </div>
+          <div>
+            <label>Password</label>
+            <input type="password" id="sbPassInput" placeholder="••••••••" />
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" id="sbSignUpBtn">Sign Up</button>
+          <button type="button" class="btn btn-outline btn-sm" id="sbLoginBtn">Sign In & Sync</button>
+        </div>
+        <small id="syncStatusText" style="display:block; margin-top:8px; color:var(--teal-dark); font-weight:600;"></small>
+      </div>
+
+      <div class="card" style="border-color:#fecaca;">
+        <h3 class="card-title" style="color:var(--danger); margin-bottom:6px;">Privacy & DPDP Act 2023 Controls</h3>
+        <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">
+          Zero ads, zero behavioral tracking. Educational tool, not medical advice.
+        </p>
+        <button type="button" class="btn btn-danger" id="deleteAllDataBtn">Delete All My Data (Local & Cloud)</button>
+      </div>
+
+    </section>
+
+  </div>
+
+  <!-- STICKY BOTTOM NAVIGATION BAR -->
+  <nav class="bottom-nav no-print">
+    <button type="button" class="nav-btn active" data-tab="today" onclick="switchTab('today')">
+      <span class="nav-icon">🏠</span><span>Today</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="milestones" onclick="switchTab('milestones')">
+      <span class="nav-icon">🎯</span><span>Milestones</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="growth" onclick="switchTab('growth')">
+      <span class="nav-icon">📈</span><span>Growth</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="vaccines" onclick="switchTab('vaccines')">
+      <span class="nav-icon">💉</span><span>Vaccines</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
+      <span class="nav-icon">⚙️</span><span>More</span>
+    </button>
+  </nav>
+
+  <script src="data.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
